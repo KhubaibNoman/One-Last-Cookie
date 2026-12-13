@@ -23,8 +23,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const { email, password } = parsed.data;
 
         // Master Admin account configured via environment variables or secure default
-        const configuredAdminEmail = (process.env.ADMIN_EMAIL || 'admin@onelastcookie.com').toLowerCase();
-        const configuredAdminPassword = process.env.ADMIN_PASSWORD || 'OneLastCookieAdmin2026!';
+        const configuredAdminEmail = (process.env.ADMIN_EMAIL || 'admin@onelastcookie.com').trim().toLowerCase();
+        const configuredAdminPassword = (process.env.ADMIN_PASSWORD || 'OneLastCookieAdmin2026!').trim();
 
         if (
           email.toLowerCase() === configuredAdminEmail &&

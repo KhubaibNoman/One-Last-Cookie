@@ -25,12 +25,17 @@ export default function AdminAuthGate() {
         redirect: false,
       });
 
-      if (res?.error) {
-        setError('Invalid staff credentials. Access restricted to authorized personnel.');
+      if (!res || res.error || !res.ok) {
+        if (res?.error === 'Configuration') {
+          setError('Server authentication configuration error. Please contact support.');
+        } else {
+          setError('Invalid staff credentials. Access restricted to authorized personnel.');
+        }
         setLoading(false);
-      } else {
-        router.refresh();
+        return;
       }
+
+      router.refresh();
     } catch {
       setError('Connection error. Please try again.');
       setLoading(false);
