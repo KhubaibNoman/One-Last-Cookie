@@ -8,6 +8,7 @@ import { Eye, ShoppingBag, X, Sparkles, ArrowRight } from 'lucide-react';
 import { useCart } from '@/lib/store';
 import { formatPrice } from '@/lib/utils';
 import { toast } from './ui/toast';
+import { COOKIE_BOX_TIERS } from '@/lib/initial-products';
 
 interface GalleryItem {
   id: string;
@@ -20,7 +21,7 @@ interface GalleryItem {
   tagline: string;
 }
 
-const GALLERY_ITEMS: GalleryItem[] = [
+const BASE_GALLERY_ITEMS: GalleryItem[] = [
   {
     id: 'g-1',
     src: '/bakery/classic-chocolate-chip.jpg',
@@ -73,9 +74,32 @@ const GALLERY_ITEMS: GalleryItem[] = [
   },
 ];
 
+const COOKIE_BOX_GALLERY_ITEMS: GalleryItem[] = BASE_GALLERY_ITEMS.filter(
+  (item) => item.categorySlug === 'cookies'
+).flatMap((cookie) =>
+  COOKIE_BOX_TIERS.map((tier) => ({
+    id: `${cookie.id}-box-${tier.count}`,
+    src: cookie.src,
+    title: `${cookie.title} — ${tier.label}`,
+    category: tier.category,
+    categorySlug: tier.categorySlug,
+    price: parseInt(tier.price, 10),
+    slug: `${cookie.slug}-box-of-${tier.count}`,
+    tagline: `${tier.label} — ${cookie.tagline}`,
+  }))
+);
+
+const GALLERY_ITEMS: GalleryItem[] = [
+  ...BASE_GALLERY_ITEMS,
+  ...COOKIE_BOX_GALLERY_ITEMS,
+];
+
 const CATEGORIES = [
   { label: 'All Creations', slug: 'all' },
   { label: 'Cookies', slug: 'cookies' },
+  { label: 'Box of 6', slug: 'box-of-6' },
+  { label: 'Box of 10', slug: 'box-of-10' },
+  { label: 'Box of 12', slug: 'box-of-12' },
   { label: 'Cakes', slug: 'cakes' },
   { label: 'Pastries & Bites', slug: 'pastries' },
 ];
@@ -86,7 +110,7 @@ export default function PhotoGallery() {
   const addItem = useCart((s) => s.addItem);
 
   const filteredItems = activeTab === 'all'
-    ? GALLERY_ITEMS
+    ? GALLERY_ITEMS.filter((item) => !item.slug.includes('-box-of-'))
     : GALLERY_ITEMS.filter((item) => item.categorySlug === activeTab);
 
   const handleQuickAdd = (item: GalleryItem, e?: React.MouseEvent) => {

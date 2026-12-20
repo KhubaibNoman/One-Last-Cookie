@@ -22,6 +22,7 @@ interface Product {
   categorySlug?: string;
   tasteNotes?: string;
   ingredients?: string[];
+  boxSize?: number;
 }
 
 const BADGES: Record<string, string> = {
@@ -43,8 +44,12 @@ const FLAVOR_PILLS: Record<string, string[]> = {
 
 export default function ProductCard({ product }: { product: Product }) {
   const addItem = useCart((s) => s.addItem);
-  const badgeText = BADGES[product.slug] || 'Fresh Baked';
-  const pills = FLAVOR_PILLS[product.slug] || (product.ingredients ? product.ingredients.slice(0, 2) : ['Artisan Craft']);
+  const badgeText =
+    BADGES[product.slug] ||
+    (product.boxSize ? `Box of ${product.boxSize}` : product.categorySlug?.startsWith('box-of-') ? product.category || 'Cookie Box' : 'Fresh Baked');
+  const baseSlug = product.slug.replace(/-box-of-\d+$/, '');
+  const basePills = FLAVOR_PILLS[baseSlug] || (product.ingredients ? product.ingredients.slice(0, 2) : ['Artisan Craft']);
+  const pills = product.boxSize ? [`${product.boxSize} Warm Cookies`, ...basePills.slice(0, 2)] : basePills;
 
   const hasSale = Boolean(
     product.salePrice &&
@@ -136,7 +141,7 @@ export default function ProductCard({ product }: { product: Product }) {
           {/* Product Title & Price */}
           <div className="flex items-baseline justify-between gap-3 mb-2.5">
             <Link href={`/product/${product.slug}`} className="block flex-1">
-              <h3 className="font-display text-lg text-[#1C1008] font-light leading-snug group-hover:text-[#C9A96E] transition-colors line-clamp-1">
+              <h3 className="font-display text-lg text-[#1C1008] font-light leading-snug group-hover:text-[#C9A96E] transition-colors line-clamp-2">
                 {product.name}
               </h3>
             </Link>
@@ -177,7 +182,7 @@ export default function ProductCard({ product }: { product: Product }) {
             className="w-full bg-[#1C1008] text-[#FAF8F5] hover:bg-[#C9A96E] hover:text-[#1C1008] disabled:opacity-40 disabled:cursor-not-allowed py-2.5 px-4 text-[11px] font-semibold tracking-[0.2em] uppercase transition-all duration-300 rounded-sm shadow-sm flex items-center justify-center gap-2 group/btn cursor-pointer"
           >
             <ShoppingBag className="w-3.5 h-3.5 stroke-[1.8]" />
-            <span>Add to Basket — {formatPrice(product.price)}</span>
+            <span>Add to Basket — {formatPrice(activePrice)}</span>
           </button>
         </div>
       </div>

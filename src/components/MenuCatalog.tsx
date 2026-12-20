@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import ProductCard from '@/components/ProductCard';
 import { Search, SlidersHorizontal, X, Sparkles } from 'lucide-react';
 import { BakeryProduct } from '@/lib/initial-products';
@@ -13,6 +13,9 @@ interface MenuCatalogProps {
 const CATEGORIES = [
   { label: 'All Bakes', slug: 'all' },
   { label: 'Cookies', slug: 'cookies' },
+  { label: 'Box of 6', slug: 'box-of-6' },
+  { label: 'Box of 10', slug: 'box-of-10' },
+  { label: 'Box of 12', slug: 'box-of-12' },
   { label: 'Cakes', slug: 'cakes' },
   { label: 'Pastries & Bites', slug: 'pastries' },
 ];
@@ -31,8 +34,20 @@ export default function MenuCatalog({ initialProducts, defaultCategory }: MenuCa
   const [selectedTag, setSelectedTag] = useState('all');
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc'>('featured');
 
+  useEffect(() => {
+    setSelectedCat(defaultCategory || 'all');
+  }, [defaultCategory]);
+
   const filteredProducts = useMemo(() => {
     return initialProducts.filter((product) => {
+      if (
+        selectedCat === 'all' &&
+        !search.trim() &&
+        (product.boxSize || product.categorySlug.startsWith('box-of-'))
+      ) {
+        return false;
+      }
+
       if (selectedCat !== 'all' && product.categorySlug !== selectedCat) {
         return false;
       }
@@ -73,7 +88,7 @@ export default function MenuCatalog({ initialProducts, defaultCategory }: MenuCa
       <div className="sticky top-16 sm:top-20 z-30 bg-[#FAF8F5]/90 backdrop-blur-xl border-b border-[#E8DFC8]/70 py-4 px-6 shadow-[0_4px_20px_rgba(28,16,8,0.03)] transition-all">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
           {/* Category Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar w-full md:w-auto pb-1 md:pb-0">
             {CATEGORIES.map((cat) => {
               const active = selectedCat === cat.slug;
               return (

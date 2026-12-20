@@ -1,62 +1,11 @@
-import { db, isDatabaseConfigured } from '@/lib/db';
-import { products, categories } from '@/lib/schema';
-import { eq } from 'drizzle-orm';
-import { INITIAL_PRODUCTS, BakeryProduct } from '@/lib/initial-products';
+import { BASE_PRODUCTS, getCookiePackOptions } from '@/lib/initial-products';
+import { getBakeryCatalog } from '@/lib/catalog';
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { formatPrice } from '@/lib/utils';
 import ProductDetailActions from './ProductDetailActions';
 import ProductCard from '@/components/ProductCard';
 import { Sparkles, ShieldCheck, Clock, ArrowLeft } from 'lucide-react';
-
-async function getProductBySlug(slug: string): Promise<BakeryProduct | null> {
-  if (!isDatabaseConfigured) {
-    return INITIAL_PRODUCTS.find((p) => p.slug === slug) || null;
-  }
-  try {
-    const res = await db
-      .select({
-        id: products.id,
-        name: products.name,
-        slug: products.slug,
-        price: products.price,
-        imageUrl: products.imageUrl,
-        description: products.description,
-        inStock: products.inStock,
-        featured: products.featured,
-        category: categories.name,
-        categorySlug: categories.slug,
-      })
-      .from(products)
-      .leftJoin(categories, eq(products.categoryId, categories.id))
-      .where(eq(products.slug, slug))
-      .limit(1);
-
-    if (res && res[0]) {
-      const p = res[0];
-      return {
-        id: p.id,
-        name: p.name,
-        slug: p.slug,
-        price: p.price,
-        description: p.description || '',
-        imageUrl: p.imageUrl || '/bakery/bakery-1.jpg',
-        inStock: p.inStock,
-        featured: p.featured,
-        category: p.category || 'Bakery',
-        categorySlug: p.categorySlug || 'bakery',
-        ingredients: ['Fresh Butter', 'Organic Flour', 'Pure Sugar', 'Natural Extracts'],
-        tasteNotes: 'Rich, melt-in-your-mouth perfection.',
-      };
-    }
-  } catch {
-    // Database fallback
-  }
-
-  const found = INITIAL_PRODUCTS.find((p) => p.slug === slug);
-  return found || null;
-}
 
 export default async function ProductDetailPage({
   params,
@@ -64,21 +13,16 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
+  const catalog = await getBakeryCatalog();
+  const product = catalog.find((item) => item.slug === slug);
 
   if (!product) {
     notFound();
   }
 
-  const hasSale = Boolean(
-    (product as any).salePrice &&
-    parseFloat((product as any).salePrice) > 0 &&
-    parseFloat((product as any).salePrice) < parseFloat((product as any).basePrice || product.price)
-  );
-  const activePrice = hasSale ? (product as any).salePrice! : product.price;
-  const originalPrice = (product as any).basePrice || product.price;
-
-  const related = INITIAL_PRODUCTS.filter((p) => p.slug !== slug).slice(0, 4);
+  const packOptions = getCookiePackOptions(product, catalog);
+  const currentFamily = product.cookieFamilySlug || slug;
+  const related = BASE_PRODUCTS.filter((p) => p.slug !== currentFamily).slice(0, 4);
 
   return (
     <div className="min-h-screen bg-[#F9F5EE] py-12 px-6">
@@ -119,23 +63,6 @@ export default async function ProductDetailPage({
             <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl text-[#1C1008] font-light mb-4 leading-tight">
               {product.name}
             </h1>
-            {hasSale ? (
-              <div className="flex items-baseline gap-3 mb-6 flex-wrap">
-                <span className="line-through text-2xl text-[#8B7355]/70 font-light font-display">
-                  {formatPrice(originalPrice)}
-                </span>
-                <span className="font-display text-4xl text-[#9E6B1F] font-bold">
-                  {formatPrice(activePrice)}
-                </span>
-                <span className="bg-[#C9A96E] text-[#1C1008] text-xs font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                  Sale ({Math.round((1 - parseFloat(activePrice) / parseFloat(originalPrice)) * 100)}% OFF)
-                </span>
-              </div>
-            ) : (
-              <p className="font-display text-4xl text-[#9E6B1F] mb-6 font-bold">
-                {formatPrice(product.price)}
-              </p>
-            )}
 
             <div className="w-16 h-px bg-[#C9A96E]/40 mb-6" />
 
@@ -143,8 +70,8 @@ export default async function ProductDetailPage({
               {product.description}
             </p>
 
-            {/* Interactive Add to Cart & Quantity */}
-            <ProductDetailActions product={product} />
+            {/* Dynamic Price, Box Size Selector & Add to Cart */}
+            <ProductDetailActions product={product} packOptions={packOptions} />
 
             {/* Tasting Notes */}
             {product.tasteNotes && (
