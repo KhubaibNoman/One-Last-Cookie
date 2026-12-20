@@ -1,52 +1,5 @@
-import { db, isDatabaseConfigured } from '@/lib/db';
-import { products, categories } from '@/lib/schema';
-import { eq } from 'drizzle-orm';
-import { INITIAL_PRODUCTS, BakeryProduct } from '@/lib/initial-products';
+import { getBakeryCatalog } from '@/lib/catalog';
 import MenuCatalog from '@/components/MenuCatalog';
-
-async function getAllProducts(): Promise<BakeryProduct[]> {
-  if (!isDatabaseConfigured) {
-    return INITIAL_PRODUCTS;
-  }
-  try {
-    const result = await db
-      .select({
-        id: products.id,
-        name: products.name,
-        slug: products.slug,
-        price: products.price,
-        imageUrl: products.imageUrl,
-        description: products.description,
-        inStock: products.inStock,
-        featured: products.featured,
-        category: categories.name,
-        categorySlug: categories.slug,
-      })
-      .from(products)
-      .leftJoin(categories, eq(products.categoryId, categories.id));
-
-    if (result && result.length > 0) {
-      return result.map((p: any) => ({
-        id: p.id,
-        name: p.name,
-        slug: p.slug,
-        price: p.price,
-        description: p.description || '',
-        imageUrl: p.imageUrl || '/bakery/bakery-1.jpg',
-        inStock: p.inStock,
-        featured: p.featured,
-        category: p.category || 'Bakery',
-        categorySlug: p.categorySlug || 'bakery',
-        ingredients: ['Butter', 'Flour', 'Sugar'],
-        tasteNotes: 'Artisanal bake.',
-      }));
-    }
-  } catch {
-    // Fallback to initial curated products
-  }
-
-  return INITIAL_PRODUCTS;
-}
 
 export default async function MenuPage({
   searchParams,
@@ -55,7 +8,7 @@ export default async function MenuPage({
 }) {
   const resolvedParams = await searchParams;
   const currentCategory = resolvedParams?.category;
-  const allProducts = await getAllProducts();
+  const allProducts = await getBakeryCatalog();
 
   return (
     <div className="min-h-screen bg-[#F9F5EE]">
@@ -70,7 +23,7 @@ export default async function MenuPage({
             Our Complete <em className="text-[#C9A96E] italic font-serif">Menu</em>
           </h1>
           <p className="text-[#8B7355] text-sm sm:text-base max-w-lg mx-auto">
-            Small-batch cookies, moist coconut cakes, and citrus pastries prepared fresh every sunrise.
+            Every cookie is sold on its own, or packed fresh as a Box of 6 and a Box of 12. Cakes and pastries are baked the same morning.
           </p>
         </div>
       </div>

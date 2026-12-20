@@ -55,7 +55,10 @@ CREATE TABLE IF NOT EXISTS order_items (
 INSERT INTO categories (name, slug) VALUES
   ('Cookies', 'cookies'),
   ('Cakes', 'cakes'),
-  ('Pastries', 'pastries')
+  ('Pastries', 'pastries'),
+  ('Box of 6', 'box-of-6'),
+  ('Box of 10', 'box-of-10'),
+  ('Box of 12', 'box-of-12')
 ON CONFLICT (slug) DO NOTHING;
 
 -- Seed signature products matching the provided bakery pictures and videos
